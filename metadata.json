@@ -1,0 +1,6 @@
+{
+  "name": "Sandhya - Voice AI",
+  "description": "A sassy, real-time voice assistant powered by Gemini Live API",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": []
+}
