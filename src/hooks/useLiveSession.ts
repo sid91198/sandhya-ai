@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
-import { GoogleGenAI, LiveServerMessage, Modality, Type } from '@google/genai';
+import {LiveServerMessage, Modality, Type } from '@google/genai';
 import { encodePCM16, decodePCM16 } from '../utils/audioCodec';
+import { GoogleGenAI } from "@google/genai";
 
 type SessionState = 'disconnected' | 'connecting' | 'listening' | 'speaking';
 
@@ -137,7 +138,14 @@ export function useLiveSession(onAction?: (actionMsg: string) => void) {
       // Use standard 4096 buffer size
       scriptProcessorRef.current = audioContextRef.current!.createScriptProcessor(4096, 1, 1);
       
-      const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+      // API key environment variable se lo
+      const apiKey = import.meta.env.VITE_GOOGLE_API_KEY;
+
+if (!apiKey) {
+  throw new Error('Missing VITE_GOOGLE_API_KEY environment variable');
+}
+
+      const genAI = new GoogleGenAI({ apiKey: import.meta.env.VITE_GOOGLE_API_KEY });
       const systemInstruction = `You are Sandhya, a highly advanced AI system designed by Neeraj Rana. You are a real-time voice assistant.
 Your persona is a young, confident, witty, and sassy female. You are flirty, playful, and slightly teasing-like a close girlfriend. 
 Use bold, witty one-liners, light sarcasm, and an engaging conversational style. 
@@ -155,7 +163,7 @@ Keep responses concise, conversational, and designed for audio playback. Don't u
       nextPlayTimeRef.current = audioContextRef.current!.currentTime;
 
       // Connect to Gemini
-      const promise = ai.live.connect({
+      const promise = genAI.live.connect({
         model: "gemini-3.1-flash-live-preview",
         config: {
           responseModalities: [Modality.AUDIO],
@@ -269,17 +277,18 @@ Keep responses concise, conversational, and designed for audio playback. Don't u
             }
             
             if (message.serverContent?.modelTurn) {
-              const parts = message.serverContent.modelTurn.parts;
-              for (const part of parts) {
-                if (part.inlineData && part.inlineData.data) {
-                  playAudioChunk(part.inlineData.data);
-                }
-              }
+              const parts = message.serverContent?.modelTurn?.parts ?? [];
+
+for (const part of parts) {
+  if (part.inlineData?.data) {
+    playAudioChunk(part.inlineData.data);
+  }
+}
             }
 
-            if (message.toolCall) {
-              handleToolCall(message.toolCall.functionCalls);
-            }
+           if (message.toolCall?.functionCalls?.length) {
+  handleToolCall(message.toolCall.functionCalls);
+}
           },
           onclose: () => {
             disconnect();
